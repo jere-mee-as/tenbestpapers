@@ -17,7 +17,7 @@ FAMILY = [  # id, name, note
 ]
 
 BASE_CSS = r'''
-:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--left:260px;--right:420px;--top:64px;--label:var(--text)}
+:root{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--left:260px;--right:480px;--top:64px;--label:var(--text)}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--fg);font:400 14.5px/1.45 var(--text);display:grid;grid-template:var(--top) 1fr / var(--left) minmax(0,1fr) var(--right);overflow:hidden}
 body.nopanel{grid-template-columns:var(--left) minmax(0,1fr)}body.nopanel aside{display:none}
@@ -110,7 +110,7 @@ aside{overflow-y:auto;border-left:1px solid var(--line);background:var(--panel,v
 .credit img{width:18px;height:18px;border-radius:50%;object-fit:cover}.credit b{font-weight:600;color:var(--fg)}
 .back{display:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-@media (max-width:1180px){:root{--right:360px;--left:230px}#q{width:200px}}
+@media (max-width:1180px){:root{--right:400px;--left:230px}#q{width:200px}}
 @media (max-width:860px){
  :root{--top:auto}
  body,body.home,body.nopanel{display:block;overflow:auto;height:auto}
@@ -149,6 +149,10 @@ aside{overflow-y:auto;border-left:1px solid var(--line);background:var(--panel,v
 .tip{position:absolute;z-index:5;left:var(--s6);top:100%;margin-top:-4px;background:var(--panel,var(--bg));border:1px solid var(--line);padding:6px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.12);display:none;white-space:nowrap}
 .row:hover .tip{display:block}
 .row:not([aria-selected=true]) .onsel{display:none!important}
+/* ---- v6: reading measure, links ---- */
+.row .p1,.row .p2,.mh .lead,.row .heard,.row .ms{max-width:var(--measure,72ch)}
+.lk{color:var(--acc);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}.lk:hover{border-bottom-color:var(--acc)}
+.navlink small{display:block;font-size:12px;opacity:.75;margin-top:1px}
 '''
 
 ENGINE = r'''
@@ -159,38 +163,38 @@ function hl(t,q){const s=String(t??'');if(!q)return esc(s);const f=fold(s),i=f.i
 const CPI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
 const cpb=t=>`<span class="cp" role="button" tabindex="0" data-c="${esc(t)}" title="Copy (c)" aria-label="Copy">${CPI}</span>`;
 const lab=t=>`<div class="lab">${t}</div>`;
-const S=SITE,PANEL=S.PANEL!==false;const NAVFOOT=(S.LINKS||[]).map(l=>`<a class="navlink" href="${l[1]}">${esc(l[0])}</a>`).join('')+`<div class="navfoot"><img alt="" src="${document.querySelector('.credit img').src}">made by Jere</div>`;if(!PANEL)document.body.classList.add('nopanel');
+const S=SITE,PANEL=S.PANEL!==false;const NAVFOOT=(S.LINKS||[]).map(l=>`<a class="navlink" href="${l[1]}">${esc(l[0])}${l[2]?`<small>${esc(l[2])}</small>`:''}</a>`).join('')+`<div class="navfoot"><img alt="" src="${document.querySelector('.credit img').src}">made by Jere</div>`;if(!PANEL)document.body.classList.add('nopanel');
 const ITEMS={};S.tree.forEach((g,gi)=>{g.gi=gi;g.items.forEach(it=>{it.g=g;ITEMS[it.id]=it})});
 S.units.forEach((u,i)=>{u.ix=i;u._f=fold(u.blob||S.BLOB(u));delete u.blob});
 const BY={};S.units.forEach(u=>(u.its||[u.it]).forEach(id=>(BY[id]=BY[id]||[]).push(u)));
 const CNT=u=>S.COUNT?S.COUNT(u):true;
-let cur=null,sel=null,Q='',vis=[];const OPEN=new Set();
+let cur=null,sel=null,Q='',vis=[];const OPEN=new Set(S.OPENALL?S.tree.map(g=>g.gi):[]);
 function count(it){return (BY[it.id]||[]).filter(u=>CNT(u)&&(!Q||u._f.includes(Q))).length}
 function say(){$('#say').innerHTML=S.SAY(Q?null:cur,Q?null:sel,Q?$('#q').value.trim():'');document.title=$('#say').textContent}
-function tree(){const home=`<button class="nclose" onclick="document.body.classList.remove('idx')">✕ Close index</button><button class="home-it" data-home aria-current="${!cur&&!Q}">Overview</button>`;
+function tree(){if(S.TREE){$('nav').innerHTML=S.TREE({cur,sel,Q,count,OPEN})+NAVFOOT;return}const home=`<button class="nclose" onclick="document.body.classList.remove('idx')">✕ Close index</button><button class="home-it" data-home aria-current="${!cur&&!Q}">Overview</button>`;
  $('nav').innerHTML=home+S.tree.map(g=>{const n=g.items.reduce((a,it)=>a+count(it),0);if(Q&&!n)return'';
  const open=Q||OPEN.has(g.gi);
- return `<div class="g${open?' open':''}"><button class="gh" data-g="${g.gi}" aria-expanded="${!!open}"><span class="cv">▶</span>${g.i?`<span class="ic">${esc(g.i)}</span>`:''}<span>${esc(g.n)}</span><span class="m">${n}</span></button><div class="gb">${g.items.map(it=>{const c=count(it);if(Q&&!c)return'';return `<button class="it" data-id="${it.id}" aria-current="${!Q&&cur===it}"><span class="ic"${it.c?` style="color:${it.c}"`:''}>${esc(it.i||'')}</span><span class="nm">${hl(it.n,Q)}</span><span class="m">${c}</span></button>`}).join('')}</div></div>`}).join('')+NAVFOOT}
+ return `<div class="g${open?' open':''}"><button class="gh" data-g="${g.gi}" aria-expanded="${!!open}"><span class="cv">▶</span>${g.i?`<span class="ic">${esc(g.i)}</span>`:''}<span>${esc(g.n)}</span><span class="m">${n}</span></button><div class="gb">${g.items.map(it=>{const c=count(it);if(Q&&!c)return'';return `<button class="it" data-id="${it.id}" aria-current="${!Q&&cur===it}"><span class="ic"${it.c?` style="color:${it.c}"`:''}>${esc(it.i||'')}</span><span class="nm">${hl(it.n,Q)}</span>${S.ITX?S.ITX(it):''}<span class="m">${c}</span></button>`}).join('')}</div></div>`}).join('')+NAVFOOT}
 function middle(){const m=$('main');let html='';document.body.classList.toggle('home',!cur&&!Q);
  if(Q){vis=S.units.filter(u=>u._f.includes(Q));const shown=vis.slice(0,400);
   html=`<div class="mh"><span class="m">${vis.length} ${vis.length===1?S.noun[0]:S.noun[1]}</span></div>`+(S.COLS?S.COLS(null):'')+rows(shown,true)+(vis.length>400?`<div class="more-res m">Showing 400. Narrow the search.</div>`:'')}
  else if(!cur){vis=[];html=home()}
  else{vis=BY[cur.id]||[];html=(S.HEAD?`<div class="mh">${S.HEAD(cur)}</div>`:'')+(S.COLS?S.COLS(cur):'')+rows(vis,false)}
- m.innerHTML=html;m.scrollTop=0;const c=m.querySelector('.cols');if(c)m.style.setProperty('--subtop',c.offsetHeight+'px')}
+ m.innerHTML=html;m.scrollTop=0;const c=m.querySelector('.cols');if(c)m.style.setProperty('--subtop',c.offsetHeight+'px');if(S.AFTER)S.AFTER(m,Q)}
 function home(){return `<div class="hw"><p class="intro">${S.INTRO}</p>${S.FEATURE?S.FEATURE():''}
  ${S.GRID?`<h3>Everything, by ${esc(S.by||'section')}</h3>`:''}<div class="hg">${!S.GRID?'':S.tree.filter(g=>!g.nohome).map(g=>`<div class="hgr"><h4>${g.i?`<span class="ic">${esc(g.i)}</span>`:''}<span>${esc(g.n)}</span><span class="m">${g.items.reduce((a,it)=>a+count(it),0)}</span></h4>${g.items.map(it=>`<button data-id="${it.id}">${esc(it.n)}</button>`).join('')}</div>`).join('')||''}</div></div>`}
 function rows(list,search){let last=null,out='';const pick=PANEL||S.PICK?' pick':'';
  list.forEach(u=>{const gk=search?(ITEMS[u.it].n+(u.g?' · '+u.g:'')):(S.GROUP?S.GROUP(u,cur):u.g);
- if(gk&&gk!==last){out+=`<div class="sub">${esc(gk)}</div>`;last=gk}
- out+=`<div class="row${pick}" data-u="${u.ix}" aria-selected="${sel===u}">${S.ROW(u,Q)}</div>`});
+ if(gk&&gk!==last){out+=`<div class="sub${S.SUBC?' '+S.SUBC(gk):''}">${esc(gk)}</div>`;last=gk}
+ out+=`<div class="row${pick}${S.RC?' '+S.RC(u):''}" data-u="${u.ix}" aria-selected="${sel===u}">${S.ROW(u,Q)}</div>`});
  return out||'<div class="none">Nothing here.</div>'}
 function detail(){if(!PANEL)return;const a=$('aside');if(!sel){a.innerHTML=`<div class="empty">${S.EMPTY||'Pick a row to see it in full.'}</div>`;return}
  a.innerHTML=`<button class="back" onclick="document.body.classList.remove('det')">← Back</button><div class="d">${S.DETAIL(sel,Q)}</div>`;a.scrollTop=0}
 function hash(){try{history.replaceState(null,'',cur?'#'+cur.id+(sel?'~'+sel.ix:''):location.pathname)}catch(e){}}
-function pickItem(it){cur=it;sel=null;Q='';$('#q').value='';if(it)OPEN.add(it.g.gi);document.body.classList.remove('idx');tree();middle();if(it&&PANEL&&vis[0])sel=vis[0];markSel();detail();say();hash();
+function pickItem(it){cur=it;sel=null;Q='';$('#q').value='';if(it)OPEN.add(it.g.gi);document.body.classList.remove('idx');tree();middle();if(it&&PANEL&&vis[0]&&!S.NOAUTO)sel=vis[0];markSel();detail();say();hash();
  const c=document.querySelector('.it[aria-current=true]');if(c)c.scrollIntoView({block:'nearest'})}
 function markSel(){document.querySelectorAll('.row').forEach(r=>r.setAttribute('aria-selected',S.units[+r.dataset.u]===sel))}
-function pickRow(u,scroll,open){sel=u;markSel();detail();say();hash();if(open&&PANEL&&innerWidth<=860)document.body.classList.add('det');
+function pickRow(u,scroll,open){sel=u;markSel();if(S.TREE)tree();detail();say();hash();if(open&&PANEL&&innerWidth<=860)document.body.classList.add('det');
  if(scroll){const r=document.querySelector(`.row[data-u="${u.ix}"]`);if(r)r.scrollIntoView({block:'nearest'})}}
 function copyText(t,el){const ok=()=>{if(el){el.classList.add('ok');setTimeout(()=>el.classList.remove('ok'),1100)}};try{navigator.clipboard.writeText(t).then(ok,()=>{fb(t);ok()})}catch(_){fb(t);ok()}}
 function fb(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()}
